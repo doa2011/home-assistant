@@ -1,0 +1,102 @@
+name: Archive confirmed stale branches
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Create archive tags and remove exactly the approved stale branches
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: read
+  actions: read
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APPLY: ${{ inputs.apply }}
+    steps:
+      - name: Verify and archive audited branch heads
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, tempfile, urllib.parse, urllib.request, urllib.error
+          items = [{"repo":"doa2011/home-assistant","branch":"almond-extra-data","sha":"3253bdd6a1ce29aad8b5114e88d107899534d2ec","tag":"archive/2026-12-20/almond-extra-data","default":"dev","commit_date":"2019-10-30T14:15:23Z"},{"repo":"doa2011/home-assistant","branch":"alpine","sha":"4326c026560c4614ebf64e9650ae4ddf262a8060","tag":"archive/2026-12-20/alpine","default":"dev","commit_date":"2020-02-11T09:02:25Z"},{"repo":"doa2011/home-assistant","branch":"async-await","sha":"70827ab6a753573a4d215b306a677a06807cc8de","tag":"archive/2026-12-20/async-await","default":"dev","commit_date":"2019-12-18T20:42:04Z"},{"repo":"doa2011/home-assistant","branch":"awarecan-patch-2","sha":"b2db0aff83a754e5c3e756250062825ddab70106","tag":"archive/2026-12-20/awarecan-patch-2","default":"dev","commit_date":"2019-05-18T17:40:18Z"},{"repo":"doa2011/home-assistant","branch":"frenck-2020-0133","sha":"4a430771236d7a0ea8a49fb5e1728420e8a23a19","tag":"archive/2026-12-20/frenck-2020-0133","default":"dev","commit_date":"2020-01-28T14:38:55Z"},{"repo":"doa2011/home-assistant","branch":"frenck-2020-0195","sha":"6c222ae88e32345d3c3affb6b1c659afb0d2c742","tag":"archive/2026-12-20/frenck-2020-0195","default":"dev","commit_date":"2020-02-14T19:57:59Z"},{"repo":"doa2011/home-assistant","branch":"ha-alerts","sha":"bbd967188c2d7b45810669035f211d3582336a68","tag":"archive/2026-12-20/ha-alerts","default":"dev","commit_date":"2019-12-14T17:41:44Z"},{"repo":"doa2011/home-assistant","branch":"han_solo","sha":"ed5bf968a5d085ffbfc8a002503dfc49c123bbe4","tag":"archive/2026-12-20/han_solo","default":"dev","commit_date":"2019-08-24T09:23:50Z"},{"repo":"doa2011/home-assistant","branch":"hue-respect-semaphore","sha":"4dd9adeb715a5bd445014e3e67fb601727f3d142","tag":"archive/2026-12-20/hue-respect-semaphore","default":"dev","commit_date":"2020-02-08T00:54:30Z"},{"repo":"doa2011/home-assistant","branch":"met_lightning","sha":"83318691a841ffdacfa20fa6893c4b487f440be1","tag":"archive/2026-12-20/met_lightning","default":"dev","commit_date":"2019-09-27T13:48:12Z"},{"repo":"doa2011/home-assistant","branch":"mobile_app-delete-and-unload","sha":"66271d4abad4a26f78827fdc6cfca39e1ce0430d","tag":"archive/2026-12-20/mobile_app-delete-and-unload","default":"dev","commit_date":"2019-05-15T01:29:01Z"},{"repo":"doa2011/home-assistant","branch":"nest-account-link","sha":"5efbe119f974d3e12a8ce697a456a9a1bcd18f52","tag":"archive/2026-12-20/nest-account-link","default":"dev","commit_date":"2018-06-10T17:09:15Z"},{"repo":"doa2011/home-assistant","branch":"nuki-improvments","sha":"71ab631bc6b11153ad75bdb50a3926f58c8a96c2","tag":"archive/2026-12-20/nuki-improvments","default":"dev","commit_date":"2020-02-14T15:01:30Z"},{"repo":"doa2011/home-assistant","branch":"protect-data-is-dict","sha":"449eb46e6c39fd7656976b43e74ff838de188b31","tag":"archive/2026-12-20/protect-data-is-dict","default":"dev","commit_date":"2020-01-13T17:55:55Z"},{"repo":"doa2011/home-assistant","branch":"python-3.8-part2","sha":"9be8d58732e63a873c0cb47884bd0f12c91f5fde","tag":"archive/2026-12-20/python-3.8-part2","default":"dev","commit_date":"2019-12-16T15:46:54Z"},{"repo":"doa2011/home-assistant","branch":"revert-31242-#31236","sha":"968860880c32e19207c27d0bd66c81aaac411a0b","tag":"archive/2026-12-20/revert-31242-#31236","default":"dev","commit_date":"2020-02-07T06:46:09Z"},{"repo":"doa2011/home-assistant","branch":"traceback-iqvia","sha":"2c0cf1abd9d93d79f706e30e9551ee6094d5c2af","tag":"archive/2026-12-20/traceback-iqvia","default":"dev","commit_date":"2019-05-05T09:20:01Z"},{"repo":"doa2011/home-assistant","branch":"upgrade-aiohttp","sha":"6b3d72e84f4d82ce37c8a24609d5541f3da40513","tag":"archive/2026-12-20/upgrade-aiohttp","default":"dev","commit_date":"2019-10-25T20:54:36Z"},{"repo":"doa2011/home-assistant","branch":"upgrade-python-telegram-bot","sha":"bb960ef0d8eb69e3cad3ac5df80f1d68551e950d","tag":"archive/2026-12-20/upgrade-python-telegram-bot","default":"dev","commit_date":"2019-11-04T12:44:39Z"},{"repo":"doa2011/home-assistant","branch":"upgrade-ruamel.yaml","sha":"718b2d6c02b97b9cfa5703e96d530090bfb222a4","tag":"archive/2026-12-20/upgrade-ruamel.yaml","default":"dev","commit_date":"2019-08-16T13:20:17Z"},{"repo":"doa2011/home-assistant","branch":"fix-forwarded-for","sha":"20c108e67195da1c7ed54ee75c24e826da6e1a25","tag":"archive/2026-12-20/fix-forwarded-for","default":"dev","commit_date":"2019-08-25T04:50:11Z"},{"repo":"doa2011/home-assistant","branch":"fix-hassio-auth-data","sha":"667b710ec3582e94e9f280e49533dce9c79e3139","tag":"archive/2026-12-20/fix-hassio-auth-data","default":"dev","commit_date":"2020-01-15T16:05:10Z"},{"repo":"doa2011/home-assistant","branch":"fix-inline-imports","sha":"d4e8807c9d736cd3f0bd762bdcf6209f7aadf2e7","tag":"archive/2026-12-20/fix-inline-imports","default":"dev","commit_date":"2019-10-07T17:53:40Z"}]
+          repo = os.environ['GITHUB_REPOSITORY']
+          apply = os.environ.get('APPLY', 'false').lower() == 'true'
+          if not items or any(x['repo'].lower() != repo.lower() for x in items):
+              raise SystemExit('Unexpected repository')
+          base = 'https://api.github.com/repos/' + repo
+          headers = {'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                     'Accept': 'application/vnd.github+json',
+                     'X-GitHub-Api-Version': '2022-11-28'}
+          def call(path, method='GET', data=None, allow_missing=False):
+              req = urllib.request.Request(base + path, data=json.dumps(data).encode() if data is not None else None,
+                                           headers={**headers, 'Content-Type':'application/json'}, method=method)
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      raw=r.read()
+                      return json.loads(raw) if raw else None
+              except urllib.error.HTTPError as e:
+                  if allow_missing and e.code == 404:
+                      return None
+                  raise
+          def segment(s):
+              return urllib.parse.quote(s, safe='/')
+          def ref(kind, name):
+              return call('/git/ref/' + kind + '/' + segment(name), allow_missing=True)
+          def check(item):
+              info = call('/branches/' + urllib.parse.quote(item['branch'], safe=''))
+              if info.get('protected') or info['commit']['sha'] != item['sha']:
+                  raise RuntimeError('Branch changed or protected: ' + item['branch'])
+              if call('')['default_branch'] == item['branch']:
+                  raise RuntimeError('Refusing default branch')
+              for field in ('head', 'base'):
+                  value = repo.split('/')[0] + ':' + item['branch'] if field=='head' else item['branch']
+                  req = '/pulls?' + urllib.parse.urlencode({'state':'open',field:value,'per_page':1})
+                  if call(req):
+                      raise RuntimeError('Open pull request references ' + item['branch'])
+              run = call('/actions/runs?' + urllib.parse.urlencode({'branch':item['branch'],'per_page':100}))
+              if any(r['status'] != 'completed' for r in run['workflow_runs']):
+                  raise RuntimeError('Branch has active CI: ' + item['branch'])
+              old = ref('tags', item['tag'])
+              if old and (old['object']['type']!='commit' or old['object']['sha'] != item['sha']):
+                  raise RuntimeError('Conflicting archive tag: ' + item['tag'])
+              return old
+
+          # All branches must pass preflight before any write.
+          for item in items:
+              check(item)
+              print('Eligible:', item['branch'], item['sha'], item['tag'], flush=True)
+          if not apply:
+              print('Preview only; no writes')
+              raise SystemExit(0)
+          # Create and verify ALL archive tags before deleting ANY branch.
+          for item in items:
+              if not ref('tags',item['tag']):
+                  call('/git/refs', 'POST', {'ref':'refs/tags/'+item['tag'], 'sha':item['sha']})
+              tag = ref('tags',item['tag'])
+              if not tag or tag['object']['type']!='commit' or tag['object']['sha'] != item['sha']:
+                  raise RuntimeError('Archive verification failed: ' + item['tag'])
+              print('Archived:',item['tag'],item['sha'],flush=True)
+          # Explicit force-with-lease protects against concurrent branch changes.
+          with tempfile.TemporaryDirectory() as directory:
+              subprocess.run(['git','init','-q',directory],check=True)
+              subprocess.run(['gh','auth','setup-git'],check=True)
+              subprocess.run(['git','-C',directory,'remote','add','origin','https://github.com/'+repo+'.git'],check=True)
+              for item in items:
+                  check(item)
+                  branchref = 'refs/heads/'+item['branch']
+                  subprocess.run(['git','-C',directory,'push','--force-with-lease='+branchref+':'+item['sha'],'origin',':'+branchref],check=True)
+                  if ref('heads',item['branch']) is not None:
+                      raise RuntimeError('Branch still exists: '+item['branch'])
+                  tag = ref('tags',item['tag'])
+                  if not tag or tag['object']['sha'] != item['sha']:
+                      raise RuntimeError('Archive verification failed after deletion')
+                  print('Verified deleted:',item['branch'], 'archive:',item['tag'],flush=True)
+          PY
